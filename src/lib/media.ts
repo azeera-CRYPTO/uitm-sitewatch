@@ -9,6 +9,12 @@ export function isExternalPhoto(path: string | null | undefined): boolean {
   return !!path && /^https?:\/\//i.test(path.trim());
 }
 
+export function isValidInternalPhotoPath(path: string): boolean {
+  return path.length > 0 && path.length <= 500 && !path.startsWith("/") &&
+    !path.includes("\\") && !path.includes("\0") && !isExternalPhoto(path) &&
+    !path.split("/").some((segment) => !segment || segment === "." || segment === "..");
+}
+
 export function fitWithin(w: number, h: number, max = MAX_DIMENSION) {
   const scale = Math.min(1, max / Math.max(w, h));
   return { width: Math.max(1, Math.round(w * scale)), height: Math.max(1, Math.round(h * scale)) };

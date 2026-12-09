@@ -30,9 +30,8 @@ export const deleteOwnReport = createServerFn({ method: "POST" })
     const { data: removed, error } = await context.supabase.from("reports").delete().eq("id", data.id).eq("user_id", context.userId).select("id").single();
     if (error || !removed) throw new Error("Laporan gagal dipadam.");
     if (!report.photo_path || isExternalPhoto(report.photo_path)) return { ok: true, photoRemoved: true };
-    // Privileged cleanup is limited to the verified owner's stored photo path,
-    // including older photos whose paths predate user folders.
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error: photoError } = await supabaseAdmin.storage.from("report-photos").remove([report.photo_path]);
+    // Storage RLS verifies object ownership; a forged report photo_path cannot
+    // make this cleanup delete another reporter's evidence.
+    const { error: photoError } = await context.supabase.storage.from("report-photos").remove([report.photo_path]);
     return { ok: true, photoRemoved: !photoError };
   });

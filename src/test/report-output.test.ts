@@ -29,6 +29,14 @@ describe("report output rules", () => {
     expect(whatsappText(base)).toContain("https://www.google.com/maps?q=5.7,102.4");
     expect(whatsappText(base)).toContain("Zain (BPF123)");
   });
+  it("neutralizes spreadsheet formulas in every exported text field", () => {
+    const csv = toCsv([{ ...base, staff_name: "=HYPERLINK(\"https://unsafe.example\")", notes: "+CMD|' /C calc'!A0", admin_notes: "  @SUM(1+1)", contractor_company: "-2+3" }]);
+    expect(csv).toContain("'=HYPERLINK");
+    expect(csv).toContain("'+CMD");
+    expect(csv).toContain("'  @SUM");
+    expect(csv).toContain("'-2+3");
+    expect(csv).not.toContain("\"=HYPERLINK");
+  });
   it("exports reporter type, work scope and company columns", () => {
     const contractor: Report = { ...base, id: "c", reporter_type: "contractor", contractor_scope_id: "s2", contractor_company: "Syarikat ABC" };
     const csv = toCsv([base, contractor], [{ id: "s2", name: "Elektrik" }]);

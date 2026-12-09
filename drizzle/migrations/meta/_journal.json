@@ -85,6 +85,13 @@
       "when": 1796779442156,
       "tag": "0011_secure_scope_reads_and_photo_uploads",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796780004120,
+      "tag": "0012_restrict_photo_deletion_and_role_checks",
+      "breakpoints": true
     }
   ]
 }

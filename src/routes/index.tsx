@@ -26,6 +26,7 @@ import { emptyProfile, profileComplete, reporterLabel, type ProfileInput, type R
 import { reportOptionsQuery } from "@/lib/report-options-query";
 import { optionNames, reportStatusBadge } from "@/lib/report-options";
 import { ReporterProfileFields } from "@/components/ReporterProfileFields";
+import { loadPrivatePhotoUrls, revokePrivatePhotoUrls } from "@/lib/private-photos";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -149,15 +150,11 @@ function StaffHistory({ userId }: { userId: string }) {
       if (error) toast.error(error.message);
       const list = (data ?? []) as Report[];
       setRows(list);
-      const own = photoPaths(list);
-      const m: Record<string, string> = externalPhotos(list);
-      if (own.length) {
-        const { data: s } = await supabase.storage.from("report-photos").createSignedUrls(own, 3600);
-        s?.forEach((x) => { if (x.path && x.signedUrl) m[x.path] = x.signedUrl; });
-      }
-      setPhotos(m);
+      const privateUrls = await loadPrivatePhotoUrls(photoPaths(list));
+      setPhotos({ ...externalPhotos(list), ...privateUrls });
     }, [userId]);
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => () => revokePrivatePhotoUrls(photos), [photos]);
   if (!rows) return <Loader2 className="mx-auto h-6 w-6 animate-spin" />;
   if (!rows.length) return <p className="rounded-xl border bg-card p-8 text-center text-sm text-muted-foreground">Tiada laporan lagi.</p>;
   return (

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { fitWithin, isExternalPhoto, MAX_DIMENSION, WEBP_QUALITY } from "@/lib/media";
+import { fitWithin, isExternalPhoto, isValidInternalPhotoPath, MAX_DIMENSION, WEBP_QUALITY } from "@/lib/media";
 import { purgeIdsBefore } from "@/lib/admin-report-rules";
 import { photoPaths, externalPhotos } from "@/lib/report-output";
 
@@ -15,6 +15,13 @@ describe("media rules", () => {
     expect(isExternalPhoto("u/a.png")).toBe(false);
     expect(photoPaths(rows)).toEqual(["u/2026-10-19/a.png"]);
     expect(Object.keys(externalPhotos(rows))).toEqual(["https://res.cloudinary.com/oezaiw9s/a.webp"]);
+  });
+  it("accepts only safe internal object paths", () => {
+    expect(isValidInternalPhotoPath("user/photo.webp")).toBe(true);
+    expect(isValidInternalPhotoPath("https://res.cloudinary.com/photo.webp")).toBe(false);
+    expect(isValidInternalPhotoPath("../other/photo.webp")).toBe(false);
+    expect(isValidInternalPhotoPath("user//photo.webp")).toBe(false);
+    expect(isValidInternalPhotoPath("/photo.webp")).toBe(false);
   });
   it("purges only records before the chosen date", () => {
     const rows = [{ id: "a", captured_at: "2025-01-10T04:00:00Z" }, { id: "b", captured_at: "2026-06-01T04:00:00Z" }];

@@ -35,6 +35,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ClientMap } from "@/components/ClientMap";
 import { ZONES, toCsv, type Report } from "@/lib/locations";
 import { reporterLabel, type ReporterProfile } from "@/lib/profile-rules";
+import { loadPrivatePhotoUrls, revokePrivatePhotoUrls } from "@/lib/private-photos";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -166,15 +167,12 @@ function Dashboard({ email, selfId }: { email: string; selfId: string }) {
     const list = (data ?? []) as Report[];
     setRows(list);
     setCheckedIds((ids) => visibleSelectedIds(ids, list));
-    const map: Record<string, string> = externalPhotos(list);
-    if (photoPaths(list).length) {
-      const { data: signed } = await supabase.storage.from("report-photos").createSignedUrls(photoPaths(list), 3600);
-      signed?.forEach((s) => { if (s.path && s.signedUrl) map[s.path] = s.signedUrl; });
-    }
-    setPhotos(map);
+    const privateUrls = await loadPrivatePhotoUrls(photoPaths(list));
+    setPhotos({ ...externalPhotos(list), ...privateUrls });
     setLoading(false);
   }, []);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => () => revokePrivatePhotoUrls(photos), [photos]);
 
   const filtered = useMemo(() => sortReports(rows.filter((r) => {
     const d = r.captured_at.slice(0, 10);
