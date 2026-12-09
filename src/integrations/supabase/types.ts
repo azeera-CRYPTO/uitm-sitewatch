@@ -20,6 +20,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -45,6 +46,7 @@ export type Database = {
           staff_name: string
           user_type: string | null
         }
+        ComputedFields: never
         Insert: {
           company_name?: string
           created_at?: string
@@ -89,6 +91,7 @@ export type Database = {
           previous_names: string[]
           status_group: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -132,6 +135,7 @@ export type Database = {
           user_id: string | null
           zone: string
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string | null
           building: string
@@ -192,6 +196,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
