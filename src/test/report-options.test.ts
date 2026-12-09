@@ -37,9 +37,9 @@ describe("dynamic report categories and statuses", () => {
     expect(toggleMapStatus(["Disahkan"], "Disahkan")).toEqual([]);
     expect(toggleMapStatus([], "Disahkan")).toEqual(["Disahkan"]);
   });
-  it("accepts dynamic report selections while keeping location validation", () => {
+  it("accepts dynamic report selections while requiring nonempty location fields", () => {
     const input = { id: option.id, category: "Pemeriksaan Berkala", status: "Disahkan", zone: "ZON 2", building: "Birda", notes: "Pemeriksaan" };
     expect(ownReportEditSchema.parse(input).category).toBe("Pemeriksaan Berkala");
-    expect(ownReportEditSchema.safeParse({ ...input, building: "Tidak Sah" }).success).toBe(false);
+    expect(ownReportEditSchema.safeParse({ ...input, building: "" }).success).toBe(false);
   });
 });

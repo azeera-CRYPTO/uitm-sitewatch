@@ -8,14 +8,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
-import { ZONES, type Report } from "@/lib/locations";
+import { type Report } from "@/lib/locations";
 import { editOwnReport, deleteOwnReport } from "@/lib/reports.functions";
 import { useQuery } from "@tanstack/react-query";
 import { reportOptionsQuery } from "@/lib/report-options-query";
 import { optionNames } from "@/lib/report-options";
+import { useSiteLocations } from "@/lib/site-locations-query";
+import { zoneNames, buildingNames, validLocation } from "@/lib/site-locations";
 import { ReportContractorFields } from "@/components/ReportContractorFields";
 
 export function OwnReportDialog({ report, action, onClose, onSaved }: { report: Report; action: "edit" | "delete"; onClose: () => void; onSaved: () => void }) {
+  const { data: locations } = useSiteLocations();
   const { data: options = [] } = useQuery(reportOptionsQuery);
   const [category, setCategory] = useState(report.category);
   const [status, setStatus] = useState(report.status);
@@ -28,6 +31,7 @@ export function OwnReportDialog({ report, action, onClose, onSaved }: { report: 
   const edit = useServerFn(editOwnReport);
   const remove = useServerFn(deleteOwnReport);
   const submit = async () => {
+    if (action === "edit" && !validLocation(locations, zone, building, report)) { toast.error("Pilih zon dan bangunan aktif yang sepadan."); return; }
     setBusy(true);
     try {
       if (action === "delete") {
@@ -53,8 +57,8 @@ export function OwnReportDialog({ report, action, onClose, onSaved }: { report: 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Kategori" value={category} onChange={setCategory} items={optionNames(options, "category", [report.category])} />
         <Field label="Status" value={status} onChange={setStatus} items={optionNames(options, "status", [report.status])} />
-        <Field label="Zon" value={zone} onChange={(v) => { setZone(v); setBuilding(""); }} items={Object.keys(ZONES)} />
-        <Field label="Bangunan / Lokasi" value={building} onChange={setBuilding} items={ZONES[zone] ?? []} />
+        <Field label="Zon" value={zone} onChange={(v) => { setZone(v); setBuilding(""); }} items={zoneNames(locations, [report.zone])} />
+        <Field label="Bangunan / Lokasi" value={building} onChange={setBuilding} items={buildingNames(locations, zone, report)} />
       </div>
       <div className="space-y-1.5"><Label htmlFor="edit-notes">Catatan</Label><Textarea id="edit-notes" rows={4} maxLength={10000} value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
       <ReportContractorFields scopeId={scopeId} company={company} onScopeChange={setScopeId} onCompanyChange={setCompany} />

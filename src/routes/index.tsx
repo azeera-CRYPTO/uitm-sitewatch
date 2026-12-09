@@ -19,13 +19,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ClientMap } from "@/components/ClientMap";
-import { ZONES, type Report } from "@/lib/locations";
+import { type Report } from "@/lib/locations";
 import { useServerFn } from "@tanstack/react-start";
 import { saveReporterProfile } from "@/lib/profiles.functions";
 import { emptyProfile, profileComplete, reporterLabel, type ProfileInput, type ReporterProfile } from "@/lib/profile-rules";
 import { reportOptionsQuery } from "@/lib/report-options-query";
 import { optionNames, reportStatusBadge } from "@/lib/report-options";
 import { ReporterProfileFields } from "@/components/ReporterProfileFields";
+import { useSiteLocations } from "@/lib/site-locations-query";
+import { zoneNames, buildingNames, validLocation } from "@/lib/site-locations";
 import { loadPrivatePhotoUrls, revokePrivatePhotoUrls } from "@/lib/private-photos";
 
 export const Route = createFileRoute("/")({
@@ -184,6 +186,7 @@ function StaffHistory({ userId }: { userId: string }) {
 }
 
 function StaffForm({ session, profile }: { session: Session; profile: ReporterProfile }) {
+  const { data: locations, isPending: locationsLoading, isError: locationsError } = useSiteLocations(true);
   const { data: options = [], isPending: optionsLoading, isError: optionsError } = useQuery(reportOptionsQuery);
   const [capturedAt, setCapturedAt] = useState<Date | null>(null);
   const [geo, setGeo] = useState<Geo>(null);
@@ -234,6 +237,7 @@ function StaffForm({ session, profile }: { session: Session; profile: ReporterPr
     e.preventDefault();
     if (!geo || !capturedAt) { toast.error("Lokasi GPS belum dikunci."); return; }
     if (!name.trim() || !staffId.trim() || !category || !status || !zone || !building) { toast.error("Sila lengkapkan semua medan wajib."); return; }
+    if (!validLocation(locations, zone, building)) { toast.error("Pilih zon dan bangunan aktif yang sepadan."); return; }
     setBusy(true);
     try {
       let path: string | null = null;
@@ -315,12 +319,13 @@ function StaffForm({ session, profile }: { session: Session; profile: ReporterPr
 
             <section className="space-y-4 rounded-xl border bg-card p-4 shadow-sm">
               <h2 className="font-semibold">Butiran Laporan</h2>
+              {locationsError && <p className="text-sm text-destructive">Senarai lokasi gagal dimuatkan. Sila muat semula halaman.</p>}
               {optionsError && <p className="text-sm text-destructive">Senarai kategori dan status gagal dimuatkan. Sila muat semula halaman.</p>}
               <div className="grid gap-3 sm:grid-cols-2">
                 <Pick label="Kategori Laporan *" value={category} onChange={setCategory} items={optionNames(options, "category")} />
                 <Pick label="Status Tugasan *" value={status} onChange={setStatus} items={optionNames(options, "status")} />
-                <Pick label="Zon *" value={zone} onChange={(v) => { setZone(v); setBuilding(""); }} items={Object.keys(ZONES)} />
-                <Pick label="Bangunan / Lokasi *" value={building} onChange={setBuilding} items={(zone && ZONES[zone]) || []} disabled={!zone} placeholder={zone ? "Pilih bangunan" : "Pilih zon dahulu"} />
+                <Pick label="Zon *" value={zone} onChange={(v) => { setZone(v); setBuilding(""); }} items={zoneNames(locations)} />
+                <Pick label="Bangunan / Lokasi *" value={building} onChange={setBuilding} items={buildingNames(locations, zone)} disabled={!zone} placeholder={zone ? "Pilih bangunan" : "Pilih zon dahulu"} />
               </div>
               <div className="space-y-1.5">
                 <Label>Catatan Terperinci</Label>
@@ -338,7 +343,7 @@ function StaffForm({ session, profile }: { session: Session; profile: ReporterPr
               {photo && <Button type="button" size="sm" variant="outline" onClick={() => onPhoto(null)}><Trash2 className="mr-1 h-4 w-4" />Buang foto</Button>}
             </section>
 
-            <Button type="submit" size="lg" className="w-full" disabled={busy || !geo || optionsLoading || optionsError || !optionNames(options, "category").includes(category) || !optionNames(options, "status").includes(status)}>
+            <Button type="submit" size="lg" className="w-full" disabled={busy || !geo || locationsLoading || locationsError || !validLocation(locations, zone, building) || optionsLoading || optionsError || !optionNames(options, "category").includes(category) || !optionNames(options, "status").includes(status)}>
               {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-4 w-4" />}
               Hantar Laporan
             </Button>

@@ -16,3 +16,7 @@
 - [x] Uji kemas kini, padam dan paparan log masuk.
 - [x] Kad Ringkasan KPI Sepintas Lalu di bahagian atas paparan admin (Jumlah, Tindakan Lanjut, Dalam Proses, Kadar Selesai %), mengikut tapisan semasa dan senarai status admin; ujian KPI lulus dan disemak dalam paparan admin sebenar.
 - [ ] Pengesahan Google hingga selesai — memerlukan pemilihan akaun Google oleh pengguna.
+## Zon & Bangunan
+- [ ] Senarai dinamik dengan 3 zon/24 bangunan, bacaan pengguna log masuk dan pengurusan admin sahaja.
+- [ ] Tab pengurusan dua peringkat, pilihan borang/dialog/tapisan serta laporan lama dikekalkan.
+- [ ] Ujian keselamatan, simpan/baca semula dan paparan telefon.

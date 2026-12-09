@@ -22,3 +22,5 @@
 
 - Category/status catalogues use admin-authorized server mutations and RLS; retire choices without rewriting report snapshots, validate changed selections in a database trigger, and use status groups plus prior-name aliases for map/statistics/PDF consistency.
 - Report photos are compressed in the browser (WebP, max 500px, 60%) and uploaded to Cloudinary via an unsigned preset; the database stores only the URL, while legacy internal-storage paths stay readable and are cleaned only on delete.
+- Location catalogues use authenticated admin server mutations and RLS, with retired rows and immutable report text snapshots; validate only new or changed location pairs in a database trigger so historical reports remain editable.
+- Location queries share a private, data-free realtime doorbell and invalidate on changes/reconnects so all signed-in forms see current choices without polling.

@@ -190,6 +190,61 @@ export type Database = {
           },
         ]
       }
+      site_buildings: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          name: string
+          zone_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name: string
+          zone_id: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name?: string
+          zone_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_buildings_zone_id_fkey"
+            columns: ["zone_id"]
+            isOneToOne: false
+            referencedRelation: "site_zones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      site_zones: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string

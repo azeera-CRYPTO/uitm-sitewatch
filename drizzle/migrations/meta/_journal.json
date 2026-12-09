@@ -92,6 +92,13 @@
       "when": 1796780004120,
       "tag": "0012_restrict_photo_deletion_and_role_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796780269570,
+      "tag": "0013_dynamic_zone_building_catalogue",
+      "breakpoints": true
     }
   ]
 }

@@ -8,6 +8,9 @@ import { useQuery } from "@tanstack/react-query";
 import { reportOptionsQuery } from "@/lib/report-options-query";
 import { optionNames, reportStatusGroup, reportStatusBadge } from "@/lib/report-options";
 import { ReportOptionManager } from "@/components/ReportOptionManager";
+import { SiteLocationManager } from "@/components/SiteLocationManager";
+import { useSiteLocations } from "@/lib/site-locations-query";
+import { zoneNames, buildingNames, validLocation } from "@/lib/site-locations";
 import { ContractorScopes } from "@/components/ContractorScopes";
 import { ExecutiveExport } from "@/components/ExecutiveExport";
 import { kpiSummary, visibleSelectedIds, purgeIdsBefore } from "@/lib/admin-report-rules";
@@ -33,7 +36,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ClientMap } from "@/components/ClientMap";
-import { ZONES, toCsv, type Report } from "@/lib/locations";
+import { toCsv, type Report } from "@/lib/locations";
 import { reporterLabel, type ReporterProfile } from "@/lib/profile-rules";
 import { loadPrivatePhotoUrls, revokePrivatePhotoUrls } from "@/lib/private-photos";
 
@@ -128,6 +131,7 @@ function LoginForm() {
 }
 
 function Dashboard({ email, selfId }: { email: string; selfId: string }) {
+  const { data: locations, isPending: locationsLoading, isError: locationsError } = useSiteLocations(true);
   const { data: options = [], refetch: reloadOptions } = useQuery(reportOptionsQuery);
   const [rows, setRows] = useState<Report[]>([]);
   const [scopes, setScopes] = useState<ContractorScope[]>([]);
@@ -252,7 +256,7 @@ function Dashboard({ email, selfId }: { email: string; selfId: string }) {
         <div className="grid gap-3 rounded-xl border bg-card p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
           <div className="space-y-1.5"><Label>Dari tarikh</Label><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
           <div className="space-y-1.5"><Label>Hingga tarikh</Label><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
-          <FilterSel label="Zon" value={zone} onChange={setZone} items={Object.keys(ZONES)} />
+          <FilterSel label="Zon" value={zone} onChange={setZone} items={zoneNames(locations, rows.map((r) => r.zone))} />
           <FilterSel label="Kategori" value={cat} onChange={setCat} items={optionNames(options, "category", rows.map((r) => r.category))} />
           <div className="flex items-end"><Button className="w-full" variant="secondary" onClick={exportCsv}><Download className="mr-2 h-4 w-4" />Eksport Excel/CSV</Button></div>
         </div>
@@ -280,6 +284,7 @@ function Dashboard({ email, selfId }: { email: string; selfId: string }) {
             <TabsTrigger value="categories">Kategori Laporan</TabsTrigger>
             <TabsTrigger value="statuses">Status Tugasan</TabsTrigger>
             <TabsTrigger value="scopes"><Users className="mr-1 h-4 w-4" />Skop Kontraktor</TabsTrigger>
+            <TabsTrigger value="locations"><MapPin className="mr-1 h-4 w-4" />Zon & Bangunan</TabsTrigger>
           </TabsList>
           <TabsContent value="table">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -319,6 +324,7 @@ function Dashboard({ email, selfId }: { email: string; selfId: string }) {
           <TabsContent value="staff">
             <StaffManager reports={rows} selfId={selfId} onSaved={load} />
           </TabsContent>
+          <TabsContent value="locations"><SiteLocationManager locations={locations} loading={locationsLoading} error={locationsError} /></TabsContent>
           <TabsContent value="scopes"><ContractorScopes scopes={scopes} onSaved={load} /></TabsContent>
           <TabsContent value="categories"><ReportOptionManager kind="category" options={options} onSaved={reloadOptions} /></TabsContent>
           <TabsContent value="statuses"><ReportOptionManager kind="status" options={options} onSaved={reloadOptions} /></TabsContent>
@@ -381,6 +387,7 @@ function FilterSel({ label, value, onChange, items }: { label: string; value: st
 }
 
 function ReportDialog({ report, scopes, photo, onClose, onSaved }: { report: Report | null; scopes: ContractorScope[]; photo?: string | undefined; onClose: () => void; onSaved: () => void }) {
+  const { data: locations } = useSiteLocations();
   const { data: options = [] } = useQuery(reportOptionsQuery);
   const [status, setStatus] = useState("");
   const [note, setNote] = useState("");
@@ -393,6 +400,7 @@ function ReportDialog({ report, scopes, photo, onClose, onSaved }: { report: Rep
   const save = async () => {
     if (!report) return;
     if (!f.staff_name.trim() || !f.staff_id.trim() || !f.building) { toast.error("Nama, ID staf dan bangunan wajib diisi."); return; }
+    if (!validLocation(locations, f.zone, f.building, report)) { toast.error("Pilih zon dan bangunan aktif yang sepadan."); return; }
     setBusy(true);
     const original = { staff_name: report.staff_name, staff_id: report.staff_id, category: report.category, zone: report.zone, building: report.building, notes: report.notes ?? "", status: report.status, contractor_scope_id: report.contractor_scope_id ?? null, contractor_company: report.contractor_company ?? null };
     const edited = { ...f, staff_name: f.staff_name.trim(), staff_id: f.staff_id.trim(), status, contractor_scope_id: scopeId === "unassigned" ? null : scopeId, contractor_company: company.trim() || null };
@@ -441,9 +449,9 @@ function ReportDialog({ report, scopes, photo, onClose, onSaved }: { report: Rep
                 <Select value={f.category} onValueChange={(v) => setF({ ...f, category: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{optionNames(options, "category", [report.category]).map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1.5"><Label>Zon</Label>
-                  <Select value={f.zone} onValueChange={(v) => setF({ ...f, zone: v, building: "" })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{Object.keys(ZONES).map((z) => <SelectItem key={z} value={z}>{z}</SelectItem>)}</SelectContent></Select></div>
+                  <Select value={f.zone} onValueChange={(v) => setF({ ...f, zone: v, building: "" })}><SelectTrigger aria-label="Edit zon"><SelectValue /></SelectTrigger><SelectContent>{zoneNames(locations, [report.zone]).map((z) => <SelectItem key={z} value={z}>{z}</SelectItem>)}</SelectContent></Select></div>
                 <div className="space-y-1.5"><Label>Bangunan</Label>
-                  <Select value={f.building} onValueChange={(v) => setF({ ...f, building: v })}><SelectTrigger><SelectValue placeholder="Pilih" /></SelectTrigger><SelectContent>{(ZONES[f.zone as keyof typeof ZONES] ?? []).map((b: string) => <SelectItem key={b} value={b}>{b}</SelectItem>)}</SelectContent></Select></div>
+                  <Select value={f.building} onValueChange={(v) => setF({ ...f, building: v })}><SelectTrigger aria-label="Edit bangunan"><SelectValue placeholder="Pilih" /></SelectTrigger><SelectContent>{buildingNames(locations, f.zone, report).map((b: string) => <SelectItem key={b} value={b}>{b}</SelectItem>)}</SelectContent></Select></div>
               </div>
               <div className="space-y-1.5"><Label>Catatan pelapor</Label><Textarea rows={3} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></div>
             </div>
