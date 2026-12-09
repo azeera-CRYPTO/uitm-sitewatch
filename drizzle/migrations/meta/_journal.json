@@ -78,6 +78,13 @@
       "when": 1793457450763,
       "tag": "0010_report_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796779442156,
+      "tag": "0011_secure_scope_reads_and_photo_uploads",
+      "breakpoints": true
     }
   ]
 }
